@@ -117,9 +117,7 @@ setpassword(){
     _PASSWORD2="$(show_dialog --clear --insecure --passwordbox "Confirm password for user '${_USERNAME}'" 17 70)" || return $?
     _FIRST_TRY="false"
   done
-  chroot "${DESTDIR}" /bin/bash <<EOF
-echo -e "${_PASSWORD}\n${_PASSWORD2}" | passwd "${_USERNAME}" || exit $?
-EOF
+  printf '%s\n%s\n' "${_PASSWORD}" "${_PASSWORD2}" | chroot "${DESTDIR}" passwd "${_USERNAME}"
   _RET_SUB=$?
   return "${_RET_SUB}"
 }
