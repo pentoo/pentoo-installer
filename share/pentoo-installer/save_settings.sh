@@ -129,6 +129,10 @@ settings_shred(){
 	if [ -e "${SETTINGS_FILE}" ]; then
 		shred -u "${SETTINGS_FILE}" || return $?
 	fi
+	if [ -d "${KEYDIR}" ]; then
+		find "${KEYDIR}" -type f -exec shred -u {} + || return $?
+		rmdir "${KEYDIR}" || return $?
+	fi
 	return 0
 }
 
