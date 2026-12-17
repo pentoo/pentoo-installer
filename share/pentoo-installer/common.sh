@@ -13,6 +13,8 @@ readonly ERROR_CANCEL=64
 readonly ISNUMBER='^[0-9]+$'
 # use the first VT not dedicated to a running console
 readonly LOG="/tmp/pentoo-installer-callbacks.log"
+# keys of encrypted partitions, kept out of CONFIG_LIST because bash -x logs it
+readonly KEYDIR="/tmp/.pentoo-installer-keys"
 readonly TITLE="Pentoo Installation"
 ## END: define constants ##
 ############################

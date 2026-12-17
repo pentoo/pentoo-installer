@@ -40,7 +40,6 @@ auto_dmcrypt() {
 	local _MOUNTPOINT=
 	local _CRYPTTYPE=
 	local _CRYPTNAME=
-	local _CRYPTKEY=
 	local _FSTAB_ITEM=
 	local _DO_RCUPDATE=0
 	local _RET_SUB=
@@ -53,30 +52,20 @@ auto_dmcrypt() {
 		_MOUNTPOINT="$("${SHAREDIR}"/FSspec parse "${_ITEM}" 'mountpoint')" || exit $?
 		_CRYPTTYPE="$("${SHAREDIR}"/FSspec parse "${_ITEM}" 'crypttype')" || exit $?
 		_CRYPTNAME="$("${SHAREDIR}"/FSspec parse "${_ITEM}" 'cryptname')" || exit $?
-		_CRYPTKEY="$("${SHAREDIR}"/FSspec parse "${_ITEM}" 'cryptkey')" || exit $?
 		if [ "${_CRYPTTYPE}" != '' ]; then
 			# write all crypt-keys (except root-  and swap-partitions)
 			if [ "${_CRYPTTYPE}" != 'swap' ] && [ "${_MOUNTPOINT}" != '/' ]; then
 				mkdir -p "${DESTDIR}/etc/keys/" || return $?
-				case "${_CRYPTTYPE}" in
-					'luks2-gpg')
-						# key is in base64 format
-						echo -n "${_CRYPTKEY}" | base64 -d >"${DESTDIR}/etc/keys/${_CRYPTNAME}" || return $?
-						;;
-					'luks2')
-						echo -n "${_CRYPTKEY}" >"${DESTDIR}/etc/keys/${_CRYPTNAME}" || return $?
-						;;
-				esac
+				install -m 600 "${KEYDIR}/${_CRYPTNAME}" "${DESTDIR}/etc/keys/${_CRYPTNAME}" || return $?
 			# write key for root-partition
 			elif [ "${_MOUNTPOINT}" = '/' ]; then
 				case "${_CRYPTTYPE}" in
 					'luks2-gpg')
-						# key is in base64 format
-						echo "${_CRYPTKEY}" | base64 -d >"${DESTDIR}/boot/${_CRYPTNAME}.gpg" || return $?
+						cp "${KEYDIR}/${_CRYPTNAME}" "${DESTDIR}/boot/${_CRYPTNAME}.gpg" || return $?
 						;;
 					'luks2')
 						# Info: this should not be possible for root partition and actually is disabled in the menu
-						echo "${_CRYPTKEY}" >"${DESTDIR}/boot/${_CRYPTNAME}.key" || return $?
+						cp "${KEYDIR}/${_CRYPTNAME}" "${DESTDIR}/boot/${_CRYPTNAME}.key" || return $?
 						;;
 				esac
 			fi
