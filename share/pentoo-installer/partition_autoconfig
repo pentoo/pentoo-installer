@@ -216,6 +216,8 @@ for (( DISKNUM=0; DISKNUM<${LEN_DISKS}; DISKNUM++ )); do
 	# wipe is set
 	if echo "${DISK}" | jq -e '.wipe' 1>/dev/null; then
 		PARTTABLE="$(autoconfig_getpartitiontable "${DISK}")" || exit $?
+		# umount and swapoff all partitions of the disc
+		mount_umountall "${DISK_BLOCK}" || exit $?
 		# set partition table
 		parted --script "${DISK_BLOCK}" mklabel "${PARTTABLE}" || exit $?
 	fi

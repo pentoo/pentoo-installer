@@ -39,12 +39,37 @@ source "${SHAREDIR}"/partition_common.sh || exit $?
 partition_crypt_setup() {
 	# check input
 	check_num_args "${FUNCNAME}" 3 $# || return $?
+	local _UUID=
+	local _RET=
+	local _FILE=
+	# use uuid as temp file name
+	_UUID="$(uuidgen)" || return $?
+	partition_crypt_format "${1}" "${2}" "${3}" "${_UUID}"
+	_RET=$?
+	# the plain key must not stay in /tmp, also when formatting failed
+	for _FILE in /tmp/"${_UUID}" /tmp/"${_UUID}".asc; do
+		if [ -e "${_FILE}" ]; then
+			shred -u "${_FILE}" || return $?
+		fi
+	done
+	return "${_RET}"
+}
+
+# partition_crypt_format()
+# does the work of partition_crypt_setup(), using /tmp/UUID and /tmp/UUID.asc
+# as temp files; partition_crypt_setup() removes them
+#
+# parameters (required)
+#  _PARTITION, _CRYPTNAME, _CRYPTTYPE: see partition_crypt_setup()
+#  _UUID: name of the temp files
+#
+partition_crypt_format() {
+	# check input
+	check_num_args "${FUNCNAME}" 4 $# || return $?
 	local _PARTITION="${1}"
 	local _CRYPTNAME="${2}"
 	local _CRYPTTYPE="${3}"
-	local _UUID=
-	# use uuid as temp file name
-	_UUID="$(uuidgen)" || return $?
+	local _UUID="${4}"
 	case "${_CRYPTTYPE}" in
 		'swap')
 			# TODO swap key is shorter then before with -d /dev/urandom and
@@ -53,8 +78,6 @@ partition_crypt_setup() {
 			cryptsetup --batch-mode --cipher aes-xts-plain64:sha512 --key-size 512 -d /tmp/"${_UUID}" open --type plain "${_PARTITION}" "${_CRYPTNAME}" || return $?
 			# print to STDOUT
 			cat /tmp/"${_UUID}" || return $?
-			# clean up
-			rm /tmp/"${_UUID}" || return $?
 			;;
 		'luks2-gpg')
 			show_dialog --infobox "Now generating a GPG-encrypted luks key for ${_PARTITION}" 0 0
@@ -66,9 +89,6 @@ partition_crypt_setup() {
 			gpg --decrypt /tmp/"${_UUID}".asc | cryptsetup --batch-mode open --type luks2 "${_PARTITION}" "${_CRYPTNAME}" || return $?
 			# print to STDOUT
 			cat /tmp/"${_UUID}".asc | base64 -w0 || return $?
-			# clean up
-			rm /tmp/"${_UUID}".asc || return $?
-			rm /tmp/"${_UUID}" || return $?
 			;;
 		'luks2')
 			head -c60 /dev/urandom | base64 | head -n1 | tr -d '\n' > /tmp/"${_UUID}" || return $?
@@ -76,8 +96,6 @@ partition_crypt_setup() {
 			cat /tmp/"${_UUID}" | cryptsetup --batch-mode open --type luks2 "${_PARTITION}" "${_CRYPTNAME}" || return $?
 			# print to STDOUT
 			cat /tmp/"${_UUID}" || return $?
-			# clean up
-			rm /tmp/"${_UUID}" || return $?
 			;;
 		*)
 			echo "ERROR: Unexpected input '${_CRYPTTYPE}' in '${FUNCNAME}'" 1>&2
