@@ -193,6 +193,11 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+# a headless run never loads old settings, and they can hold encryption keys
+if [ -n "${INSTALLER_HEADLESS}" ]; then
+	trap settings_shred EXIT
+fi
+
 # display welcome txt depending on used dialog
 WHICHDIALOG="$(get_dialog)"
 
