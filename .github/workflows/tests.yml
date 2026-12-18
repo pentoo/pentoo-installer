@@ -1,0 +1,22 @@
+name: tests
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Syntax check
+        run: |
+          for f in share/pentoo-installer/copy_distro tests/*.sh; do bash -n "$f"; done
+      - name: Shellcheck
+        run: shellcheck -s bash -S error share/pentoo-installer/copy_distro tests/*.sh
+      - name: Tests
+        run: tests/test_add_video_cards.sh

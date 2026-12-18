@@ -213,6 +213,40 @@ auto_fstab() {
 	return 0
 }
 
+# add_video_cards()
+# runs pentoo-video-cards from the overlay on the live system and appends its
+# VIDEO_CARDS setting to the new install's make.conf
+# problems are logged and the step is skipped, it never fails the install
+#
+add_video_cards() {
+	local _REPO=
+	local _SCRIPT=
+	local _OUTPUT=
+	local _MAKECONF="${DESTDIR}/etc/portage/make.conf"
+	_REPO="$(portageq get_repo_path / pentoo 2>>"${LOG}")"
+	_SCRIPT="${_REPO}/scripts/pentoo-video-cards"
+	if [ -z "${_REPO}" ] || [ ! -x "${_SCRIPT}" ]; then
+		echo "pentoo-video-cards not found or not executable (${_SCRIPT}), not setting VIDEO_CARDS" >>"${LOG}"
+		return 0
+	fi
+	if grep -qE '^[[:space:]]*VIDEO_CARDS=' "${_MAKECONF}" 2>/dev/null; then
+		echo "VIDEO_CARDS already set in ${_MAKECONF}, keeping it" >>"${LOG}"
+		return 0
+	fi
+	if ! _OUTPUT="$("${_SCRIPT}" 2>>"${LOG}")" || ! grep -q '^VIDEO_CARDS=' <<<"${_OUTPUT}"; then
+		echo "${_SCRIPT} failed or printed no VIDEO_CARDS, not setting VIDEO_CARDS" >>"${LOG}"
+		return 0
+	fi
+	# in headless mode show_dialog times out and answers yes
+	if ! show_dialog --yesno "The following will be added to /etc/portage/make.conf so that only the drivers for this machine's graphics hardware are built:\n\n${_OUTPUT}\n\nGraphics packages will be rebuilt for this setting on the next update. Add it?" 0 0 >/dev/null; then
+		echo "User declined adding VIDEO_CARDS to ${_MAKECONF}" >>"${LOG}"
+		return 0
+	fi
+	printf '\n%s\n' "${_OUTPUT}" >>"${_MAKECONF}" || return $?
+	{ echo "Appended to ${_MAKECONF}:"; echo "${_OUTPUT}"; } >>"${LOG}"
+	return 0
+}
+
 ## END: dialog functions/definitions ##
 #######################################
 
@@ -328,6 +362,7 @@ show_dialog --infobox "Removing livecd only packages and configs from install...
 
 # remove livecd stuff
 sed -i '/bindist livecd/d' "${DESTDIR}"/etc/portage/make.conf
+add_video_cards
 chroot "${DESTDIR}" emerge --rage-clean app-misc/livecd-tools pentoo/pentoo-livecd pentoo/pentoo-installer app-admin/pwgen sys-apps/hwsetup sys-apps/hwdata-gentoo x11-misc/mkxf86config net-dialup/mingetty wmctrl
 rm -f "${DESTDIR}/home/pentoo/Desktop/networkmanager.desktop"
 rm -f "${DESTDIR}/home/pentoo/Desktop/pentoo-installer.desktop"
