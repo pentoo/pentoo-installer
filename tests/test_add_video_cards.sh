@@ -205,6 +205,10 @@ setup; echo none >"${TMP}/bin/nvidia_word"
 handle_nvidia_drivers || FAILS=$((FAILS+1))
 check_nvidia "nvidia none" "${RAGE}"
 
+setup; echo nouveau >"${TMP}/bin/nvidia_word"
+handle_nvidia_drivers || FAILS=$((FAILS+1))
+check_nvidia "nvidia nouveau" "${RAGE}"
+
 setup; echo 580 >"${TMP}/bin/nvidia_word"; HAS_NVIDIA_581=0
 handle_nvidia_drivers || FAILS=$((FAILS+1))
 check_nvidia "nvidia 580 with >=581 installed" "${RAGE}"

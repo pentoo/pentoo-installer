@@ -19,4 +19,6 @@ jobs:
       - name: Shellcheck
         run: shellcheck -s bash -S error share/pentoo-installer/copy_distro tests/*.sh
       - name: Tests
-        run: tests/test_add_video_cards.sh
+        run: |
+          tests/test_add_video_cards.sh
+          tests/test_handle_vm_tools.sh
