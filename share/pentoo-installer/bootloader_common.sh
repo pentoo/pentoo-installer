@@ -49,10 +49,6 @@ getkernelparams() {
 	else
 		_KERNEL_PARAMS="real_root=${_ROOTPART} ${_KERNEL_PARAMS} ${_COMMON_PARAMS}"
 	fi
-	#wierd hack to disable amd memory encryption when nvidia is in use
-	if [ "$(uname -i)" = "AuthenticAMD" ] && grep -q nvidia /proc/modules; then
-		_KERNEL_PARAMS="${_KERNEL_PARAMS} mem_encrypt=off"
-	fi
 	# print result
 	echo "${_KERNEL_PARAMS}"
 	return 0
