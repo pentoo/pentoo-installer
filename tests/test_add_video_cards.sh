@@ -22,7 +22,6 @@ EMERGE_RC=0
 show_dialog() { return "${DIALOG_ANSWER}"; }
 portageq() {
 	case "${1}" in
-		get_repo_path) echo "${TMP}/repo" ;;
 		has_version)
 			[ "${2}" = "${DESTDIR}" ] || return 1
 			case "${3}" in
@@ -42,7 +41,8 @@ quickpkg() { echo "quickpkg PKGDIR=${PKGDIR} $*" >>"${TMP}/pkg.log"; return "${Q
 emerge() { echo "emerge PKGDIR=${PKGDIR} $*" >>"${TMP}/pkg.log"; return "${EMERGE_RC}"; }
 chroot() { echo "$*" >>"${TMP}/chroot.log"; }
 
-SCRIPT="${TMP}/repo/scripts/pentoo-video-cards"
+SCRIPT="${TMP}/bin/pentoo-video-cards"
+PATH="${TMP}/bin:${PATH}"
 
 new_script() {
 	cat >"${SCRIPT}" <<'EOS'
@@ -76,11 +76,12 @@ old_script() {
 }
 
 setup() {
-	rm -rf "${TMP}/repo" "${TMP}/dest" "${TMP}/chroot.log" "${TMP}/pkg.log"
-	mkdir -p "${TMP}/repo/scripts" "${TMP}/dest/etc/portage" "${TMP}/dest/var/tmp"
+	rm -rf "${TMP:?}/bin" "${TMP}/dest" "${TMP}/chroot.log" "${TMP}/pkg.log"
+	mkdir -p "${TMP}/bin" "${TMP}/dest/etc/portage" "${TMP}/dest/var/tmp"
+	hash -r
 	printf 'CFLAGS="-O2"\n' >"${TMP}/dest/etc/portage/make.conf"
 	new_script
-	echo "${NVIDIA_WORD}" >"${TMP}/repo/scripts/nvidia_word"
+	echo "${NVIDIA_WORD}" >"${TMP}/bin/nvidia_word"
 	: >"${TMP}/log"
 	export DESTDIR="${TMP}/dest"
 	export LOG="${TMP}/log"
@@ -191,24 +192,24 @@ if video_cards_script >/dev/null; then echo "FAIL: helper succeeds without scrip
 RAGE="${TMP}/dest emerge --rage-clean x11-drivers/nvidia-drivers"
 CLEAN=
 
-setup; NVIDIA_WORD=none; echo none >"${TMP}/repo/scripts/nvidia_word"; HAS_NVIDIA=1
+setup; NVIDIA_WORD=none; echo none >"${TMP}/bin/nvidia_word"; HAS_NVIDIA=1
 handle_nvidia_drivers || FAILS=$((FAILS+1))
 check_nvidia "nvidia not installed" "${CLEAN}"
 
-setup; echo current >"${TMP}/repo/scripts/nvidia_word"
+setup; echo current >"${TMP}/bin/nvidia_word"
 handle_nvidia_drivers || FAILS=$((FAILS+1))
 check_nvidia "nvidia current" "${CLEAN}"
 check_log "keeping logged" 'keeping it'
 
-setup; echo none >"${TMP}/repo/scripts/nvidia_word"
+setup; echo none >"${TMP}/bin/nvidia_word"
 handle_nvidia_drivers || FAILS=$((FAILS+1))
 check_nvidia "nvidia none" "${RAGE}"
 
-setup; echo 580 >"${TMP}/repo/scripts/nvidia_word"; HAS_NVIDIA_581=0
+setup; echo 580 >"${TMP}/bin/nvidia_word"; HAS_NVIDIA_581=0
 handle_nvidia_drivers || FAILS=$((FAILS+1))
 check_nvidia "nvidia 580 with >=581 installed" "${RAGE}"
 
-setup; echo 580 >"${TMP}/repo/scripts/nvidia_word"; HAS_NVIDIA_581=1
+setup; echo 580 >"${TMP}/bin/nvidia_word"; HAS_NVIDIA_581=1
 handle_nvidia_drivers || FAILS=$((FAILS+1))
 check_nvidia "nvidia 580 with 580 installed" "${CLEAN}"
 
