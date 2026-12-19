@@ -214,23 +214,20 @@ auto_fstab() {
 }
 
 # video_cards_script()
-# prints the path of pentoo-video-cards from the overlay on the live system,
-# returns 1 and logs if it is not found or not executable
+# prints the path of pentoo-video-cards (from pentoo-core) on the live system,
+# returns 1 and logs if it is not installed
 #
 video_cards_script() {
-	local _REPO=
 	local _SCRIPT=
-	_REPO="$(portageq get_repo_path / pentoo 2>>"${LOG}")"
-	_SCRIPT="${_REPO}/scripts/pentoo-video-cards"
-	if [ -z "${_REPO}" ] || [ ! -x "${_SCRIPT}" ]; then
-		echo "pentoo-video-cards not found or not executable (${_SCRIPT})" >>"${LOG}"
+	if ! _SCRIPT="$(command -v pentoo-video-cards)"; then
+		echo "pentoo-video-cards not found in PATH" >>"${LOG}"
 		return 1
 	fi
 	echo "${_SCRIPT}"
 }
 
 # add_video_cards()
-# runs pentoo-video-cards from the overlay on the live system to set VIDEO_CARDS
+# runs pentoo-video-cards on the live system to set VIDEO_CARDS
 # (and any needed package.mask entries) in the new install's make.conf
 # an older pentoo-video-cards only prints the setting, which is then appended
 # problems are logged and the step is skipped, it never fails the install
