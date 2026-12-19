@@ -333,16 +333,38 @@ handle_nvidia_drivers() {
 	return 0
 }
 
-# keep_vm_tools()
+# handle_vm_tools()
 # open-vm-tools only works under VMware: on a VMware guest the live system's
 # copy is kept in the install's world set and its service is enabled
+# elsewhere it is removed when the install's VIDEO_CARDS (after
+# add_video_cards) has no vmware, so pentoo-system no longer pulls it in; it
+# installs a setuid root wrapper; removal problems are logged and the step is
+# skipped, it never fails the install
 #
-keep_vm_tools() {
-	[ "${vm:-}" = VMware ] || return 0
-	portageq has_version / app-emulation/open-vm-tools || return 0
-	printf 'Detecting %s using %s, marking open-vm-tools required.\n' "${vm}" "${vm_from:-}"
-	chroot "${DESTDIR}" emerge --noreplace --nodeps app-emulation/open-vm-tools || return $?
-	chroot "${DESTDIR}" rc-update add vmware-tools default || return $?
+handle_vm_tools() {
+	local _CARDS=
+	if [ "${vm:-}" = VMware ]; then
+		portageq has_version / app-emulation/open-vm-tools || return 0
+		printf 'Detecting %s using %s, marking open-vm-tools required.\n' "${vm}" "${vm_from:-}"
+		chroot "${DESTDIR}" emerge --noreplace --nodeps app-emulation/open-vm-tools || return $?
+		chroot "${DESTDIR}" rc-update add vmware-tools default || return $?
+		return 0
+	fi
+	portageq has_version "${DESTDIR}" app-emulation/open-vm-tools >>"${LOG}" 2>&1 || return 0
+	if ! _CARDS="$(chroot "${DESTDIR}" portageq envvar VIDEO_CARDS 2>>"${LOG}")"; then
+		echo "unable to read the install's VIDEO_CARDS, keeping open-vm-tools" >>"${LOG}"
+		return 0
+	fi
+	case " ${_CARDS} " in
+		*" vmware "*)
+			echo "VIDEO_CARDS includes vmware, keeping open-vm-tools" >>"${LOG}"
+			return 0
+			;;
+	esac
+	echo "Not a VMware guest, removing app-emulation/open-vm-tools from the install" >>"${LOG}"
+	chroot "${DESTDIR}" emerge --rage-clean app-emulation/open-vm-tools >>"${LOG}" 2>&1 \
+		|| echo "removing app-emulation/open-vm-tools failed" >>"${LOG}"
+	return 0
 }
 
 ## END: dialog functions/definitions ##
@@ -468,7 +490,7 @@ rm -f "${DESTDIR}/home/pentoo/Desktop/networkmanager.desktop"
 rm -f "${DESTDIR}/home/pentoo/Desktop/pentoo-installer.desktop"
 rm -f "${DESTDIR}/home/pentoo/Desktop/toggle_hidpi.desktop"
 
-keep_vm_tools || exit $?
+handle_vm_tools || exit $?
 #broadcom firmwares
 for chip in b43 b43legacy; do
   if portageq has_version / sys-firmware/${chip}-firmware; then
