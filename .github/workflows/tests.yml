@@ -22,3 +22,4 @@ jobs:
         run: |
           tests/test_add_video_cards.sh
           tests/test_handle_vm_tools.sh
+          tests/test_handle_thermald.sh

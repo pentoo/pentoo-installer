@@ -367,6 +367,21 @@ handle_vm_tools() {
 	return 0
 }
 
+# handle_thermald()
+# thermald only supports Intel CPUs: on others it is taken out of the
+# install's default runlevel; runlevel entries are absolute symlinks, which
+# don't resolve outside the chroot, hence -L; problems are logged, it never
+# fails the install
+#
+handle_thermald() {
+	grep -qs '^vendor_id[[:space:]]*:[[:space:]]*GenuineIntel' "${CPUINFO:-/proc/cpuinfo}" && return 0
+	[ -e "${DESTDIR}/etc/runlevels/default/thermald" ] || [ -L "${DESTDIR}/etc/runlevels/default/thermald" ] || return 0
+	echo "Not an Intel CPU, removing thermald from the default runlevel" >>"${LOG}"
+	chroot "${DESTDIR}" rc-update del thermald default >>"${LOG}" 2>&1 \
+		|| echo "removing thermald from the default runlevel failed" >>"${LOG}"
+	return 0
+}
+
 ## END: dialog functions/definitions ##
 #######################################
 
@@ -491,6 +506,7 @@ rm -f "${DESTDIR}/home/pentoo/Desktop/pentoo-installer.desktop"
 rm -f "${DESTDIR}/home/pentoo/Desktop/toggle_hidpi.desktop"
 
 handle_vm_tools || exit $?
+handle_thermald
 #broadcom firmwares
 for chip in b43 b43legacy; do
   if portageq has_version / sys-firmware/${chip}-firmware; then
